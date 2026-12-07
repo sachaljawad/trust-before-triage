@@ -58,7 +58,7 @@
 | Dataset | Role | n | Get it | Licence / constraint | Lead time |
 |---|---|---|---|---|---|
 | APTOS 2019 | Train, calibration (val), internal test | 3,662 before de-duplication | Kaggle competition `aptos2019-blindness-detection`. Accept the rules first; on Kaggle, attach it directly with no download | Competition rules; check before publishing derived weights | Minutes |
-| IDRiD, Disease Grading | External site 1 (India, single clinic) | 516 | Zenodo "B. Disease Grading.zip" | CC BY 4.0 (3 images reused as app samples, with attribution) | Minutes |
+| IDRiD, Disease Grading | External site 1 (India, single clinic) | 516 | IEEE DataPort (open access, free IEEE account): https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid → file "B. Disease Grading" | CC BY 4.0 (3 images reused as app samples, with attribution) | Minutes |
 | Messidor-2 images | External site 2 (France, Topcon TRC NW6, 3 resolutions) | 1,748 (1,744 gradable) | ADCIS request form → personal link valid **7 days** | Research/education only; **no redistribution**, so a Kaggle copy must be **private**; acknowledge LaTIM, cite Decencière 2014 and Abràmoff 2013, notify maintainers | **Request on day 0. This is the critical path** |
 | Messidor-2 grades | Labels for site 2 | 1,748 rows | Kaggle `google-brain/messidor2-dr-grades` (Krause et al. 2018, 3 retina specialists, adjudicated) | Kaggle dataset licence; cite Krause 2018 | Minutes |
 
