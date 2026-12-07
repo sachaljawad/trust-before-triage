@@ -8,7 +8,7 @@ import os, sys, subprocess
 if not os.path.exists("trust-before-triage"):
     subprocess.run(["git", "clone", "--depth", "1", REPO], check=True)
 sys.path.insert(0, os.path.abspath("trust-before-triage"))
-subprocess.run([sys.executable, "-m", "pip", "install", "-q", "timm>=1.0", "scikit-learn", "scipy"], check=True)
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "timm>=1.0", "scikit-learn", "scipy", "datasets"], check=True)
 from ttt import config as C
 print(C.paths())'''
 
@@ -24,7 +24,7 @@ if C.env_name() == "colab":
 
 NB = {
     "01_prepare.ipynb": [
-        "md:# 01 Prepare data (M1)\nKaggle: attach the inputs listed in PLAN.md section 6, Accelerator = None, Internet = On, then **Save Version -> Save & Run All**.\nColab: run the optional download cell first.",
+        "md:# 01 Prepare data (M1)\nKaggle: attach APTOS 2019 + messidor2-dr-grades (+ your private IDRiD/Messidor-2 datasets if you have them). If no IDRiD dataset is attached, the code downloads the Hugging Face mirror automatically (Internet must be On). Accelerator = None, then **Save Version -> Save & Run All**.\nColab: run the optional download cell first.",
         SETUP, COLAB_DRIVE,
         '''# Colab only: download APTOS with the Kaggle API, and unzip IDRiD / Messidor-2 zips you placed on Drive
 if C.env_name() == "colab":
@@ -36,7 +36,8 @@ if C.env_name() == "colab":
     !unzip -q -o "/content/drive/MyDrive/trust_before_triage/B. Disease Grading.zip" -d {raw}/idrid
     !for z in /content/drive/MyDrive/trust_before_triage/messidor2/*.zip; do unzip -q -o "$z" -d {raw}/messidor2; done''',
         '''from ttt.data import prepare_all
-summary = prepare_all()          # caches APTOS + IDRiD + Messidor-2, de-duplicates, splits
+SKIP_MESSIDOR = True   # set False once the Messidor-2 images are attached
+summary = prepare_all(skip_messidor=SKIP_MESSIDOR)   # caches APTOS + IDRiD + Messidor-2, de-duplicates, splits
 import json; print(json.dumps(summary, indent=1))''',
         "md:**Gate G1:** IDRiD n = 516, Messidor-2 n ~ 1744, APTOS de-duplication report printed. Open 3-4 cached images from each site and check they look like fundus photos.",
     ],

@@ -87,7 +87,21 @@ def load_aptos(root=None):
 
 
 # ---------------------------------------------------------------- IDRiD (external site 1)
-def load_idrid(root=None):
+IDRID_HF_REPO = "amin-nejad/idrid-disease-grading"   # CC BY 4.0 mirror; label index = ICDR grade
+
+
+def load_idrid(root=None, allow_hf=True):
+    """Official IEEE DataPort release if present under `root`; otherwise the Hugging Face mirror."""
+    try:
+        return load_idrid_official(root)
+    except FileNotFoundError:
+        if not allow_hf:
+            raise
+        print("Official IDRiD files not found; using the Hugging Face mirror", IDRID_HF_REPO)
+        return load_idrid_hf()
+
+
+def load_idrid_official(root=None):
     root = Path(root or C.paths()["inputs"])
     csvs = _real(root.rglob("*Disease Grading*Labels.csv"))
     imgs = [p for p in _real(root.rglob("IDRiD_*")) if p.suffix.lower() in IMG_EXT]
@@ -105,9 +119,40 @@ def load_idrid(root=None):
             "diagnosis": df["Retinopathy grade"].astype(int).values,
             "src": df["Image name"].astype(str).map(by_stem).values,
         }))
-    out = pd.concat(parts, ignore_index=True)
+    return _check_idrid(pd.concat(parts, ignore_index=True))
+
+
+def load_idrid_hf(out_dir=None):
+    """Downloads the mirror once (needs Internet) and writes the original image bytes to disk."""
+    from datasets import Image as HFImage
+    from datasets import load_dataset
+    out_dir = Path(out_dir or C.paths()["work"] / "raw_idrid_hf")
+    ds = load_dataset(IDRID_HF_REPO)
+    records = []
+    for split in ["train", "test"]:
+        for i, r in enumerate(ds[split].cast_column("image", HFImage(decode=False))):
+            records.append((split, i, r["image"]["bytes"], r["image"].get("path"), int(r["label"])))
+    return idrid_from_records(records, out_dir)
+
+
+def idrid_from_records(records, out_dir):
+    """records: (split, index, image_bytes, original_path_or_None, grade). Writes files, returns the standard frame."""
+    out_dir = Path(out_dir)
+    rows = []
+    for split, i, data, orig, grade in records:
+        ext = Path(orig).suffix.lower() if orig and Path(orig).suffix else ".jpg"
+        dst = out_dir / split / f"{i:03d}{ext}"
+        if not dst.exists():
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            dst.write_bytes(data)
+        rows.append({"id_code": f"idrid_{'training' if split == 'train' else 'testing'}_{i:03d}",
+                     "diagnosis": grade, "src": dst})
+    return _check_idrid(pd.DataFrame(rows))
+
+
+def _check_idrid(out):
     missing = out["src"].isna().sum()
-    if missing or len(out) != 516 or not out["id_code"].is_unique:
+    if missing or len(out) != 516 or not out["id_code"].is_unique or not out["diagnosis"].between(0, 4).all():
         raise ValueError(f"IDRiD check failed: n={len(out)}, missing images={missing}")
     return out
 

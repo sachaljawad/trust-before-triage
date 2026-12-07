@@ -48,3 +48,13 @@ def test_labels_needed_one_step_is_a_tie():
     need, tie = labels_needed(s)
     assert need == {"A": 25, "B": 50, "C": None}
     assert tie == {"A": "tie-best", "B": "tie-best", "C": "worse"}
+
+
+def test_idrid_mirror_records_become_standard_frame(tmp_path):
+    from ttt.data import idrid_from_records
+    recs = [("train", i, b"fakejpg", f"IDRiD_{i}.jpg", i % 5) for i in range(413)] + \
+           [("test", i, b"fakejpg", None, i % 5) for i in range(103)]
+    df = idrid_from_records(recs, tmp_path)
+    assert len(df) == 516 and df["id_code"].is_unique
+    assert set(df["diagnosis"]) == {0, 1, 2, 3, 4}
+    assert all(p.exists() for p in df["src"])
