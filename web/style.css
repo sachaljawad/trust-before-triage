@@ -1,0 +1,31 @@
+:root { --ink:#1d2430; --muted:#5b6575; --line:#e3e7ee; --bg:#f7f8fa; --card:#fff; --ok:#1f7a4d; --warn:#b4541a; --accent:#2f5fd0; }
+* { box-sizing: border-box; }
+body { margin:0; font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); }
+main { max-width:760px; margin:0 auto; padding:24px 16px 48px; }
+h1 { margin:0 0 4px; font-size:1.6rem; }
+.sub { margin:0 0 16px; color:var(--muted); }
+.notice { background:#fff7ec; border:1px solid #f3d9b8; border-radius:10px; padding:12px 14px; font-size:.92rem; margin-bottom:12px; }
+.status { font-size:.9rem; color:var(--muted); margin:8px 0 12px; }
+.status.ok { color:var(--ok); } .status.err { color:#b3261e; font-weight:600; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:16px; }
+.hidden { display:none; }
+.drop { display:flex; align-items:center; justify-content:center; min-height:120px; border:2px dashed #c4ccd8; border-radius:10px; cursor:pointer; color:var(--muted); text-align:center; padding:12px; }
+.drop.over { border-color:var(--accent); background:#f0f4ff; }
+.samples { margin-top:12px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:.9rem; color:var(--muted); }
+.samples button { border:1px solid var(--line); background:#fff; border-radius:999px; padding:4px 12px; cursor:pointer; }
+.images { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+figure { margin:0; } figure img, figure canvas { width:100%; aspect-ratio:1; object-fit:contain; background:#000; border-radius:8px; }
+figcaption { font-size:.8rem; color:var(--muted); text-align:center; margin-top:4px; }
+.decision { margin:16px 0; padding:12px 14px; border-radius:10px; display:flex; flex-direction:column; gap:4px; }
+.decision.refer { background:#fdeee6; border:1px solid #f1c3a8; } .decision.refer strong { color:var(--warn); }
+.decision.auto { background:#e9f6ef; border:1px solid #b9e0c9; } .decision.auto strong { color:var(--ok); }
+.decision span { font-size:.92rem; color:var(--muted); }
+.kv { display:grid; grid-template-columns:auto 1fr; gap:4px 16px; font-size:.92rem; margin:0 0 12px; }
+.kv dt { color:var(--muted); } .kv dd { margin:0; font-weight:600; }
+.bar { display:grid; grid-template-columns:130px 1fr 56px; gap:8px; align-items:center; font-size:.88rem; margin:4px 0; }
+.bar div { background:#eef1f5; border-radius:4px; height:10px; overflow:hidden; } .bar i { display:block; height:100%; background:var(--accent); }
+.bar b { text-align:right; font-weight:500; }
+footer { font-size:.82rem; color:var(--muted); }
+table { width:100%; border-collapse:collapse; font-size:.9rem; } th, td { border-bottom:1px solid var(--line); padding:6px; text-align:left; }
+.pass { color:var(--ok); font-weight:600; } .fail { color:#b3261e; font-weight:600; }
+@media (max-width:520px) { .images { grid-template-columns:1fr; } .bar { grid-template-columns:100px 1fr 48px; } }

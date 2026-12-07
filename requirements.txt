@@ -1,0 +1,10 @@
+# Training / evaluation (Kaggle and Colab already have torch, torchvision, opencv)
+timm>=1.0
+scikit-learn
+scipy
+pandas
+matplotlib
+opencv-python-headless
+# Export (notebook 04 / dummy model)
+onnx
+onnxruntime

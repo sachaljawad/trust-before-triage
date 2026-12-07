@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Parity check: browser vs Python</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/ort.wasm.min.js"></script>
+  <script async src="vendor/opencv.js"></script>
+</head>
+<body>
+<main>
+  <h1>Parity check</h1>
+  <p class="sub">Runs the sample images through the browser pipeline and compares per-seed probabilities with the Python reference. Pass = max |difference| &lt; 0.02 and the same top grade for every image.</p>
+  <section id="status" class="status">Running…</section>
+  <table id="tbl"><thead><tr><th>Image</th><th>Seed</th><th>Max |Δp|</th><th>Top grade (Python / browser)</th><th>Result</th></tr></thead><tbody></tbody></table>
+</main>
+<script type="module">
+import { loadAll, preprocess, perSeedProbs } from './core.js';
+const tbody = document.querySelector('#tbl tbody');
+const status = document.getElementById('status');
+const argmax = (a) => a.indexOf(Math.max(...a));
+try {
+  const state = await loadAll();
+  const ex = (await fetch('samples/expected.json').then((r) => r.json())).expected;
+  let allPass = true;
+  for (const [name, bySeed] of Object.entries(ex)) {
+    const img = new Image();
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = `samples/${name}`; });
+    const got = await perSeedProbs(state, preprocess(state.cv, img, state.cfg));
+    for (const [seed, ref] of Object.entries(bySeed)) {
+      const g = got[seed];
+      const diff = Math.max(...ref.map((v, k) => Math.abs(v - g[k])));
+      const pass = diff < 0.02 && argmax(ref) === argmax(g);
+      allPass = allPass && pass;
+      tbody.insertAdjacentHTML('beforeend', `<tr><td>${name}</td><td>${seed}</td><td>${diff.toFixed(4)}</td><td>${argmax(ref)} / ${argmax(g)}</td><td class="${pass ? 'pass' : 'fail'}">${pass ? 'PASS' : 'FAIL'}</td></tr>`);
+    }
+  }
+  status.textContent = allPass ? 'All checks passed' : 'Parity FAILED: do not deploy';
+  status.classList.add(allPass ? 'ok' : 'err');
+} catch (e) { status.textContent = 'Error: ' + e.message; status.classList.add('err'); console.error(e); }
+</script>
+</body>
+</html>

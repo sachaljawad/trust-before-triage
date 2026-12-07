@@ -1,0 +1,15 @@
+# data, weights and generated artefacts never go into git
+ttt_data/
+*.pth
+*.npz
+*.onnx
+web/models/
+web/samples/
+web/vendor/
+web/config.json
+web/heads.json
+results/
+__pycache__/
+.ipynb_checkpoints/
+.wrangler/
+tests/js_fixture.json

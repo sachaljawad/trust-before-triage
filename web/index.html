@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trust Before Triage: uncertainty-aware DR referral</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/ort.wasm.min.js"></script>
+  <script async src="vendor/opencv.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Trust Before Triage</h1>
+    <p class="sub">Diabetic retinopathy grading that says when it isn't sure, and refers.</p>
+  </header>
+
+  <section class="notice">
+    <strong>Research prototype. Not a medical device and not for clinical use.</strong>
+    The image is processed entirely in your browser and is never uploaded.
+  </section>
+
+  <section id="status" class="status">Loading model…</section>
+
+  <section class="card">
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept="image/*" hidden>
+      <span>Choose or drop a fundus photograph</span>
+    </label>
+    <div class="samples" id="samples"></div>
+  </section>
+
+  <section class="card hidden" id="result">
+    <div class="images">
+      <figure><img id="orig" alt="Uploaded fundus photograph"><figcaption>Uploaded</figcaption></figure>
+      <figure><canvas id="prep" width="256" height="256"></canvas><figcaption>What the model sees</figcaption></figure>
+    </div>
+    <div id="decision" class="decision"></div>
+    <dl class="kv">
+      <dt>Probability of referable DR (grade 2 or above)</dt><dd id="pref"></dd>
+      <dt>Uncertainty</dt><dd id="unc"></dd>
+      <dt>Method</dt><dd id="method"></dd>
+    </dl>
+    <div id="bars" class="bars"></div>
+  </section>
+
+  <footer>
+    <p>Model trained on APTOS 2019; evaluated on unseen clinics (IDRiD, Messidor-2). Thresholds were locked before external testing. <a href="parity.html">Parity check</a></p>
+  </footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
