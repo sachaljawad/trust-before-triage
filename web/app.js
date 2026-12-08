@@ -20,7 +20,7 @@ async function init() {
 async function loadSampleList() {
   try {
     const ex = await fetch('samples/expected.json').then((r) => r.json());
-    const names = Object.keys(ex.expected);
+    const names = Object.keys(ex.expected).slice(0, 4);
     $('samples').innerHTML = '<span>Or try a sample (IDRiD, CC BY 4.0):</span>' +
       names.map((n, i) => `<button data-src="samples/${n}">Sample ${i + 1}</button>`).join('');
     $('samples').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => run(b.dataset.src)));
