@@ -15,6 +15,10 @@ import pandas as pd
 
 from . import config as C
 
+# We parallelise with our own threads; OpenCV's internal thread pool inside those threads can
+# deadlock on some platforms, so keep OpenCV single-threaded.
+cv2.setNumThreads(0)
+
 IMG_EXT = {".jpg", ".jpeg", ".png", ".tif", ".tiff"}
 
 
@@ -44,7 +48,7 @@ def read_rgb(path):
     return cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
 
 
-def cache_df(df, cache_dir, workers=8):
+def cache_df(df, cache_dir, workers=4):
     cache_dir = Path(cache_dir)
     cache_dir.mkdir(parents=True, exist_ok=True)
 
