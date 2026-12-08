@@ -3,11 +3,7 @@ ttt_data/
 *.pth
 *.npz
 *.onnx
-web/models/
-web/samples/
-web/vendor/
-web/config.json
-web/heads.json
+web/models/          # model is hosted on Hugging Face (too big for GitHub/Cloudflare)
 results/
 __pycache__/
 .ipynb_checkpoints/

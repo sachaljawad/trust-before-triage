@@ -1,0 +1,6 @@
+{
+  // Cloudflare Worker that serves the static site in web/ (Git-connected builds use this file)
+  "name": "trust-before-triage",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./web" }
+}
