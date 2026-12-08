@@ -1,5 +1,7 @@
 # Trust Before Triage — Project Plan v4 (development-ready)
 
+**Team:** Syed Taha Taimur and Mohammad Sachal Jawad
+
 **One line:** Which uncertainty method keeps a diabetic-retinopathy (DR) referral model safe at a clinic it has never seen, and which one gets back to safety with the fewest local labels? Answered across **2 backbones × 2 unseen clinics**, with ties reported as ties, and shipped as a **free, serverless web app on Cloudflare Pages** that runs entirely in the browser.
 
 **Status:** planning complete. The code this plan specifies is scaffolded in this repo (`ttt/`, `notebooks/`, `web/`). Everything except GPU training, ONNX export and the browser runtime was tested end to end on synthetic data (§12).
