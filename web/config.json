@@ -1,0 +1,36 @@
+{
+  "version": "a292d89120",
+  "backbone": "convnext_t",
+  "method": "MC-Dropout",
+  "seeds": [
+    "42"
+  ],
+  "model_files": {
+    "42": "convnext_t_seed42_bc0d406517.onnx"
+  },
+  "model_base_url": "https://huggingface.co/sachaljawad/trust-before-triage-model/resolve/main/",
+  "img_size": 256,
+  "mean": [
+    0.485,
+    0.456,
+    0.406
+  ],
+  "std": [
+    0.229,
+    0.224,
+    0.225
+  ],
+  "temperature": 1.7447574486298885,
+  "score": "maxprob",
+  "t_ref": 0.20439708429161843,
+  "t_unc": 0.04058667438944844,
+  "mc_passes": 30,
+  "p_drop": 0.3,
+  "grades": [
+    "0 No DR",
+    "1 Mild",
+    "2 Moderate",
+    "3 Severe",
+    "4 Proliferative"
+  ]
+}
