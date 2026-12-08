@@ -14,4 +14,4 @@ jobs:
       - name: Python tests (data pipeline, analysis, decision rules)
         run: pytest -q
       - name: Browser maths vs Python
-        run: python tests/make_js_fixture.py && node tests/test_web_math.mjs
+        run: python tests/make_js_fixture.py && node tests/test_web_math.mjs && node tests/test_cv_loading.mjs

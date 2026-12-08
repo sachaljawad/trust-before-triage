@@ -21,7 +21,7 @@ const tbody = document.querySelector('#tbl tbody');
 const status = document.getElementById('status');
 const argmax = (a) => a.indexOf(Math.max(...a));
 try {
-  const state = await loadAll();
+  const state = await loadAll((m) => { status.textContent = m; });
   const ex = (await fetch('samples/expected.json').then((r) => r.json())).expected;
   let allPass = true;
   for (const [name, bySeed] of Object.entries(ex)) {

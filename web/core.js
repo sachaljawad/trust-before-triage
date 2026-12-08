@@ -4,28 +4,86 @@
 
 const ROOT = new URL('.', import.meta.url);
 
-export async function loadAll() {
+export async function loadAll(onStatus = () => {}) {
+  onStatus('Loading configuration…');
   const [cfg, heads] = await Promise.all([
-    fetch(new URL('config.json', ROOT)).then((r) => r.json()),
-    fetch(new URL('heads.json', ROOT)).then((r) => r.json()),
+    fetchOk(new URL('config.json', ROOT)).then((r) => r.json()),
+    fetchOk(new URL('heads.json', ROOT)).then((r) => r.json()),
   ]);
   ort.env.wasm.wasmPaths = new URL('vendor/', ROOT).href;
   ort.env.wasm.numThreads = 1; // no cross-origin isolation needed on a static host
+  onStatus('Starting the image library (opencv.js)…');
+  const cv = await withTimeout(getCv(), 60000, 'opencv.js did not start within 60 s');
   const base = cfg.model_base_url.startsWith('http') ? cfg.model_base_url : new URL(cfg.model_base_url, ROOT).href;
   const sessions = {};
-  for (const s of cfg.seeds) {
-    sessions[s] = await ort.InferenceSession.create(base + cfg.model_files[s], { executionProviders: ['wasm'] });
+  for (const [i, s] of cfg.seeds.entries()) {
+    const label = cfg.seeds.length > 1 ? ` ${i + 1}/${cfg.seeds.length}` : '';
+    const bytes = await download(base + cfg.model_files[s], (got, total) =>
+      onStatus(`Downloading model${label}: ${mb(got)}${total ? ' / ' + mb(total) : ''} MB…`));
+    onStatus(`Preparing model${label}…`);
+    sessions[s] = await ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] });
   }
-  const cv = await getCv();
+  onStatus('Ready');
   return { cfg, heads, sessions, cv };
 }
 
+const mb = (b) => (b / 1048576).toFixed(0);
+
+async function fetchOk(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${r.status} ${r.statusText} for ${url}`);
+  return r;
+}
+
+// Streams a file so the page can show progress; returns its bytes.
+async function download(url, onProgress) {
+  let r;
+  try { r = await fetch(url); } catch (e) {
+    throw new Error(`Could not download ${url} (network or CORS error: ${e.message})`);
+  }
+  if (!r.ok) throw new Error(`${r.status} ${r.statusText} for ${url}`);
+  const total = Number(r.headers.get('content-length')) || 0;
+  if (!r.body || !r.body.getReader) return new Uint8Array(await r.arrayBuffer());
+  const reader = r.body.getReader();
+  const chunks = []; let got = 0; let last = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value); got += value.length;
+    if (got - last > 2 * 1048576) { onProgress(got, total); last = got; }
+  }
+  onProgress(got, total);
+  const out = new Uint8Array(got); let off = 0;
+  for (const c of chunks) { out.set(c, off); off += c.length; }
+  return out;
+}
+
+function withTimeout(promise, ms, message) {
+  return Promise.race([promise, new Promise((_, rej) => setTimeout(() => rej(new Error(message)), ms))]);
+}
+
+// opencv.js builds differ: `cv` may be a ready module, a Promise, a thenable module factory
+// result, or a module whose runtime is still initialising. Handle all of them.
 export async function getCv() {
   let c = window.cv;
-  for (let i = 0; !c && i < 600; i++) { await new Promise((r) => setTimeout(r, 50)); c = window.cv; }
-  if (!c) throw new Error('opencv.js did not load');
-  if (c instanceof Promise) c = await c;
-  else if (!c.Mat) await new Promise((res) => { c.onRuntimeInitialized = res; });
+  for (let i = 0; !c && i < 1200; i++) { await new Promise((r) => setTimeout(r, 50)); c = window.cv; }
+  if (!c) throw new Error('opencv.js did not load (check web/vendor/opencv.js)');
+  if (typeof c === 'function' && !c.Mat) c = c();          // factory build
+  if (c && typeof c.then === 'function' && !c.Mat) {        // Promise or thenable module
+    // wrap the result: resolving with a thenable module would make the Promise wait forever
+    const box = await new Promise((resolve) => c.then((m) => resolve({ m })));
+    c = box.m;
+  }
+  if (!c.Mat) {                                              // runtime still initialising
+    await new Promise((resolve) => {
+      const prev = c.onRuntimeInitialized;
+      c.onRuntimeInitialized = () => { if (prev) prev(); resolve(); };
+      const poll = setInterval(() => { if (c.Mat) { clearInterval(poll); resolve(); } }, 100);
+    });
+  }
+  // a ready module must not stay thenable, or awaiting/returning it never settles
+  if (typeof c.then === 'function') { try { delete c.then; } catch (e) { c.then = undefined; } }
+  window.cv = c;
   return c;
 }
 

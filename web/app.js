@@ -5,7 +5,7 @@ let state = null;
 
 async function init() {
   try {
-    state = await loadAll();
+    state = await loadAll((m) => { $('status').textContent = m; });
     $('status').textContent = `Ready · ${state.cfg.backbone} · ${state.cfg.method}`;
     $('status').classList.add('ok');
     $('method').textContent = `${state.cfg.method} (${state.cfg.backbone}, score: ${state.cfg.score})`;
