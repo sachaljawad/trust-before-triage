@@ -79,7 +79,8 @@ def _candidates(subdir):
     p = paths()
     configured = {"cache": p["cache"], "checkpoints": p["ckpt"], "results": p["results"]}.get(subdir)
     c = ([configured] if configured else []) + [p["work"] / subdir]
-    c += sorted(p["inputs"].glob(f"*/{subdir}")) + sorted(p["inputs"].glob(f"*/*/{subdir}"))
+    for depth in range(1, 5):   # Kaggle may mount outputs as /kaggle/input/<slug>/ or /kaggle/input/notebooks/<user>/<slug>/
+        c += sorted(p["inputs"].glob("/".join(["*"] * depth + [subdir])))
     return c
 
 
