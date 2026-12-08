@@ -13,3 +13,4 @@ __pycache__/
 .ipynb_checkpoints/
 .wrangler/
 tests/js_fixture.json
+hf_upload/

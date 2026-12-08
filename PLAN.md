@@ -156,7 +156,8 @@ Browser ──GET──▶ Cloudflare Pages (static, free tier)
 | Cross-origin isolation | Not required | `numThreads = 1`; B0 runs in well under a second on a laptop, slower on phones |
 
 **Deploy steps (Track B):**
-1. `bash tools/fetch_vendor.sh`. This pins onnxruntime-web 1.23.2 and opencv.js 4.10.0, and fails if any file is over 25 MiB.
+1. `python tools/fetch_vendor.py` (any OS; `bash tools/fetch_vendor.sh` also works on macOS/Linux). This pins onnxruntime-web 1.23.2 and opencv.js 4.10.0, and fails if any file is over 25 MiB.
+   Then `python tools/prepare_deploy.py --hf-user <you>`: moves oversized models to `hf_upload/` for the HF repo and sets `model_base_url`.
 2. Unzip `web_export.zip` over `web/`, then test locally with `python -m http.server -d web 8000` → open `/parity.html`.
 3. `npx wrangler login`, then `npx wrangler pages deploy web --project-name trust-before-triage`.
 4. Open `https://trust-before-triage.pages.dev/parity.html` and confirm PASS (gate G5).
