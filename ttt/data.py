@@ -5,6 +5,7 @@ diagnosis (0-4 ICDR grade), src (path to the raw image). Preprocessed 256x256 JP
 cached as <cache>/<id_code>.jpg, so one cache folder serves every split and site.
 """
 import json
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -54,8 +55,18 @@ def cache_df(df, cache_dir, workers=8):
             rgb = preprocess_array(read_rgb(src))
             cv2.imwrite(str(out), cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, 95])
 
+    todo = [(s, i) for s, i in zip(df["src"], df["id_code"]) if not (cache_dir / f"{i}.jpg").exists()]
+    log(f"caching {len(todo)} of {len(df)} images ({len(df) - len(todo)} already cached)")
+    t0, step = time.time(), max(1, len(todo) // 10)
     with ThreadPoolExecutor(workers) as ex:   # OpenCV releases the GIL
-        list(ex.map(one, zip(df["src"], df["id_code"])))
+        for k, _ in enumerate(ex.map(one, todo), 1):
+            if k % step == 0 or k == len(todo):
+                rate = k / max(time.time() - t0, 1e-6)
+                log(f"  {k}/{len(todo)} cached, {rate:.1f} img/s, ~{(len(todo) - k) / rate / 60:.1f} min left")
+
+
+def log(msg):
+    print(time.strftime("%H:%M:%S"), msg, flush=True)
 
 
 # ---------------------------------------------------------------- discovery helpers
@@ -240,15 +251,16 @@ def prepare_all(skip_messidor=False):
     """Milestone M1: cache every dataset, de-duplicate and split APTOS, write split CSVs and a summary."""
     P = C.paths()
     P["results"].mkdir(parents=True, exist_ok=True)
-    aptos = load_aptos()
-    idrid = load_idrid()
+    log("step 1/5: finding APTOS"); aptos = load_aptos(); log(f"  APTOS: {len(aptos)} images")
+    log("step 2/5: loading IDRiD"); idrid = load_idrid(); log(f"  IDRiD: {len(idrid)} images")
     sites = {"idrid": idrid}
     if not skip_messidor:
-        sites["messidor2"] = load_messidor2()
-    for df in [aptos, *sites.values()]:
-        cache_df(df, P["cache"])
-    clean, report = dedup(aptos, P["cache"])
-    train, val, test = split_aptos(clean)
+        log("step 2b: loading Messidor-2"); sites["messidor2"] = load_messidor2(); log(f"  Messidor-2: {len(sites['messidor2'])} images")
+    log("step 3/5: preprocessing and caching (the slow part)")
+    for name, df in [("APTOS", aptos), *sites.items()]:
+        log(f" {name}"); cache_df(df, P["cache"])
+    log("step 4/5: removing APTOS duplicates"); clean, report = dedup(aptos, P["cache"]); log(f"  {report}")
+    log("step 5/5: splitting and writing CSVs"); train, val, test = split_aptos(clean)
     splits = {"train": train, "val": val, "test": test, **sites}
     summary = {"dedup": report, "splits": [summarize(k, v) for k, v in splits.items()]}
     for k, v in splits.items():
@@ -256,6 +268,7 @@ def prepare_all(skip_messidor=False):
     json.dump(summary, open(P["results"] / "dataset_summary.json", "w"), indent=2)
     if P["env"] == "colab":
         backup_cache()
+    log("done")
     return summary
 
 
