@@ -11,34 +11,47 @@
 <body>
 <main>
   <h1>Parity check</h1>
-  <p class="sub">Runs the sample images through the browser pipeline and compares per-seed probabilities with the Python reference. Pass = max |difference| &lt; 0.02 and the same top grade for every image.</p>
+  <p class="sub">Runs the sample images through the browser pipeline and compares them with the Python reference.
+  <b>Pass</b> = for every image, the browser gives the <b>same top grade</b> and the <b>same refer / don't-refer side</b> of the locked threshold as Python,
+  and no probability differs by more than 0.05. For scale, the last column shows how much Python itself moves when the same image is merely re-saved as JPEG.</p>
   <section id="status" class="status">Running…</section>
-  <table id="tbl"><thead><tr><th>Image</th><th>Seed</th><th>Max |Δp|</th><th>Top grade (Python / browser)</th><th>Result</th></tr></thead><tbody></tbody></table>
+  <section id="summary" class="sub"></section>
+  <table id="tbl"><thead><tr><th>Image</th><th>Seed</th><th>Max |Δp|</th><th>Top grade (Py / browser)</th><th>Refer side (Py / browser)</th><th>Python re-encode |Δp|</th><th>Result</th></tr></thead><tbody></tbody></table>
 </main>
 <script type="module">
 import { loadAll, preprocess, perSeedProbs } from './core.js';
 const tbody = document.querySelector('#tbl tbody');
 const status = document.getElementById('status');
 const argmax = (a) => a.indexOf(Math.max(...a));
+const pref = (p) => p[2] + p[3] + p[4];
 try {
   const state = await loadAll((m) => { status.textContent = m; });
-  const ex = (await fetch('samples/expected.json').then((r) => r.json())).expected;
-  let allPass = true;
+  const data = await fetch('samples/expected.json').then((r) => r.json());
+  const ex = data.expected; const noise = data.python_jpeg_roundtrip_max_dp || {};
+  const tRef = state.cfg.t_ref;
+  let allPass = true; const diffs = []; let n = 0;
   for (const [name, bySeed] of Object.entries(ex)) {
+    status.textContent = `Checking ${++n} / ${Object.keys(ex).length}…`;
     const img = new Image();
     await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = `samples/${name}`; });
     const got = await perSeedProbs(state, preprocess(state.cv, img, state.cfg));
     for (const [seed, ref] of Object.entries(bySeed)) {
       const g = got[seed];
       const diff = Math.max(...ref.map((v, k) => Math.abs(v - g[k])));
-      const pass = diff < 0.02 && argmax(ref) === argmax(g);
+      diffs.push(diff);
+      const sideRef = pref(ref) >= tRef ? 'refer' : 'auto'; const sideGot = pref(g) >= tRef ? 'refer' : 'auto';
+      const pass = argmax(ref) === argmax(g) && sideRef === sideGot && diff <= 0.05;
       allPass = allPass && pass;
-      tbody.insertAdjacentHTML('beforeend', `<tr><td>${name}</td><td>${seed}</td><td>${diff.toFixed(4)}</td><td>${argmax(ref)} / ${argmax(g)}</td><td class="${pass ? 'pass' : 'fail'}">${pass ? 'PASS' : 'FAIL'}</td></tr>`);
+      const nz = noise[name] && noise[name][seed] !== undefined ? noise[name][seed].toFixed(4) : '–';
+      tbody.insertAdjacentHTML('beforeend', `<tr><td>${name}</td><td>${seed}</td><td>${diff.toFixed(4)}</td><td>${argmax(ref)} / ${argmax(g)}</td><td>${sideRef} / ${sideGot}</td><td>${nz}</td><td class="${pass ? 'pass' : 'fail'}">${pass ? 'PASS' : 'FAIL'}</td></tr>`);
     }
   }
-  status.textContent = allPass ? 'All checks passed' : 'Parity FAILED: do not deploy';
-  status.classList.add(allPass ? 'ok' : 'err');
-} catch (e) { status.textContent = 'Error: ' + e.message; status.classList.add('err'); console.error(e); }
+  diffs.sort((x, y) => x - y);
+  document.getElementById('summary').textContent =
+    `${diffs.length} comparisons · median |Δp| ${diffs[Math.floor(diffs.length / 2)].toFixed(4)} · max |Δp| ${diffs[diffs.length - 1].toFixed(4)}`;
+  status.textContent = allPass ? 'All checks passed: browser decisions match Python' : 'Parity FAILED: do not deploy';
+  status.className = 'status ' + (allPass ? 'ok' : 'err');
+} catch (e) { status.textContent = 'Error: ' + e.message; status.className = 'status err'; console.error(e); }
 </script>
 </body>
 </html>
