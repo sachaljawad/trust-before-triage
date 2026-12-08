@@ -156,15 +156,14 @@ def deploy_choice(test_bs_by_backbone, ext_bs_by_backbone):
     backbone = "effb0"
     if "convnext_t" in ext_bs_by_backbone:
         wins = []
-        for site in C.EXTERNAL_SITES:
+        for site in C.EXTERNAL_SITES:       # only sites evaluated for both backbones count
             a = ext_bs_by_backbone["convnext_t"].get(site)
             b = ext_bs_by_backbone["effb0"].get(site)
             if a is None or b is None:
-                wins.append(False)
                 continue
             v, *_ = verdict(a[method]["AURC"].values - b[method]["AURC"].values, "AURC")
             wins.append(v == "better")
-        if all(wins):
+        if wins and all(wins):
             backbone = "convnext_t"
     return dict(method=method, backbone=backbone)
 

@@ -134,3 +134,15 @@ def test_temperature_scaling_never_changes_predictions(pipeline):
 def test_conformal_has_every_condition(pipeline):
     cf = pipeline["conformal"]
     assert set(cf["Split"]) == {"test", "idrid", "messidor2"} and len(cf) == 2 * 3 * 4
+
+
+def test_runs_without_messidor(pipeline, tmp_path):
+    """Messidor-2 is optional: drop it from the features and the whole analysis must still run."""
+    from ttt.analysis import run_all
+    from ttt.uncertainty import Bundle
+    C = pipeline["C"]
+    small = {bb: Bundle({k: v for k, v in b.d.items() if "messidor2" not in k}) for bb, b in pipeline["bundles"].items()}
+    R = run_all(small, out_dir=tmp_path, B=20, reps=2)
+    assert R["deploy"]["backbone"] in C.BACKBONES
+    assert not any(k[1] == "messidor2" for k in R["recal"])
+    assert (tmp_path / "report.md").exists()

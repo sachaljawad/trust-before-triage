@@ -11,11 +11,24 @@ from . import config as C
 
 
 # ---------------------------------------------------------------- GPU step
-def extract_all(backbone, splits=C.ALL_SPLITS, device="cuda"):
+def available_splits(splits=C.ALL_SPLITS):
+    """Splits whose CSV exists (Messidor-2 is optional until its images arrive)."""
+    found = []
+    for s in splits:
+        try:
+            C.locate_file("results", f"split_{s}.csv")
+            found.append(s)
+        except FileNotFoundError:
+            print(f"split '{s}' not available, skipping")
+    return found
+
+
+def extract_all(backbone, splits=None, device="cuda"):
     import torch
     from .data import load_split
     from .model import load_model
     from .train import make_loader
+    splits = splits or available_splits()
 
     out = {}
     for s in C.SEEDS:
