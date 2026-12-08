@@ -243,5 +243,27 @@
     "idrid_training_037.jpg": {
       "42": 0.00041199999999996795
     }
+  },
+  "specialist_grade": {
+    "idrid_training_090.jpg": 0,
+    "idrid_testing_006.jpg": 0,
+    "idrid_training_170.jpg": 2,
+    "idrid_training_395.jpg": 4,
+    "idrid_training_300.jpg": 3,
+    "idrid_training_374.jpg": 4,
+    "idrid_training_142.jpg": 1,
+    "idrid_training_015.jpg": 0,
+    "idrid_training_347.jpg": 3,
+    "idrid_training_281.jpg": 2,
+    "idrid_training_102.jpg": 0,
+    "idrid_training_342.jpg": 3,
+    "idrid_training_380.jpg": 4,
+    "idrid_testing_014.jpg": 0,
+    "idrid_training_046.jpg": 0,
+    "idrid_training_213.jpg": 2,
+    "idrid_training_348.jpg": 3,
+    "idrid_training_394.jpg": 4,
+    "idrid_training_371.jpg": 4,
+    "idrid_training_037.jpg": 0
   }
 }
