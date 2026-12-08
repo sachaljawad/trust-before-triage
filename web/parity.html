@@ -13,7 +13,7 @@
   <h1>Parity check</h1>
   <p class="sub">Runs the sample images through the browser pipeline and compares them with the Python reference.
   <b>Pass</b> = for every image, the browser gives the <b>same top grade</b> and the <b>same refer / don't-refer side</b> of the locked threshold as Python,
-  and no probability differs by more than 0.05. For scale, the last column shows how much Python itself moves when the same image is merely re-saved as JPEG.</p>
+  and no probability differs by more than 0.05 <i>or</i> by more than Python itself moves when the same image is merely re-saved as JPEG (shown in the last column), whichever is larger.</p>
   <section id="status" class="status">Running…</section>
   <section id="summary" class="sub"></section>
   <table id="tbl"><thead><tr><th>Image</th><th>Seed</th><th>Max |Δp|</th><th>Top grade (Py / browser)</th><th>Refer side (Py / browser)</th><th>Python re-encode |Δp|</th><th>Result</th></tr></thead><tbody></tbody></table>
@@ -40,7 +40,8 @@ try {
       const diff = Math.max(...ref.map((v, k) => Math.abs(v - g[k])));
       diffs.push(diff);
       const sideRef = pref(ref) >= tRef ? 'refer' : 'auto'; const sideGot = pref(g) >= tRef ? 'refer' : 'auto';
-      const pass = argmax(ref) === argmax(g) && sideRef === sideGot && diff <= 0.05;
+      const nzVal = noise[name] && noise[name][seed] !== undefined ? noise[name][seed] : 0;
+      const pass = argmax(ref) === argmax(g) && sideRef === sideGot && diff <= Math.max(0.05, nzVal);
       allPass = allPass && pass;
       const nz = noise[name] && noise[name][seed] !== undefined ? noise[name][seed].toFixed(4) : '–';
       tbody.insertAdjacentHTML('beforeend', `<tr><td>${name}</td><td>${seed}</td><td>${diff.toFixed(4)}</td><td>${argmax(ref)} / ${argmax(g)}</td><td>${sideRef} / ${sideGot}</td><td>${nz}</td><td class="${pass ? 'pass' : 'fail'}">${pass ? 'PASS' : 'FAIL'}</td></tr>`);
