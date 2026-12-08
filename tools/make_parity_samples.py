@@ -68,18 +68,19 @@ samples = web / "samples"
 for old in samples.glob("*"):
     if old.name != "expected.json":
         old.unlink()
-expected, roundtrip = {}, {}
+expected, roundtrip, grades = {}, {}, {}
 for i, (_, r) in enumerate(df.iterrows(), 1):
     name = f"{r['id_code']}{Path(r['src']).suffix.lower()}"
     shutil.copy(r["src"], samples / name)
     rgb = preprocess_array(read_rgb(r["src"]))
     expected[name] = probs(rgb)
+    grades[name] = int(r["diagnosis"])       # specialist (ground-truth) grade
     rt = probs(jpeg_roundtrip(rgb))
     roundtrip[name] = {s: float(np.abs(np.array(expected[name][s]) - np.array(rt[s])).max()) for s in rt}
     print(f"{i:2d}/{a.n} {name}  python jpeg-roundtrip max|dp| = {max(roundtrip[name].values()):.4f}")
 
 json.dump({"note": "IDRiD images, CC BY 4.0 (Porwal et al. 2018). Python reference via the exported ONNX model.",
-           "expected": expected, "python_jpeg_roundtrip_max_dp": roundtrip},
+           "expected": expected, "python_jpeg_roundtrip_max_dp": roundtrip, "specialist_grade": grades},
           open(samples / "expected.json", "w"), indent=2)
 print(f"\nWrote {a.n} parity samples to web/samples. Python's own re-encoding noise: "
       f"median {np.median([max(v.values()) for v in roundtrip.values()]):.4f}, "

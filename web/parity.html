@@ -16,7 +16,7 @@
   and no probability differs by more than 0.05 <i>or</i> by more than Python itself moves when the same image is merely re-saved as JPEG (shown in the last column), whichever is larger.</p>
   <section id="status" class="status">Running…</section>
   <section id="summary" class="sub"></section>
-  <table id="tbl"><thead><tr><th>Image</th><th>Seed</th><th>Max |Δp|</th><th>Top grade (Py / browser)</th><th>Refer side (Py / browser)</th><th>Python re-encode |Δp|</th><th>Result</th></tr></thead><tbody></tbody></table>
+  <table id="tbl"><thead><tr><th>Image</th><th>Seed</th><th>Max |Δp|</th><th>Top grade (Py / browser)</th><th>Refer side (Py / browser)</th><th>Python re-encode |Δp|</th><th>Specialist grade</th><th>Result</th></tr></thead><tbody></tbody></table>
 </main>
 <script type="module">
 import { loadAll, preprocess, perSeedProbs } from './core.js';
@@ -27,7 +27,7 @@ const pref = (p) => p[2] + p[3] + p[4];
 try {
   const state = await loadAll((m) => { status.textContent = m; });
   const data = await fetch('samples/expected.json').then((r) => r.json());
-  const ex = data.expected; const noise = data.python_jpeg_roundtrip_max_dp || {};
+  const ex = data.expected; const noise = data.python_jpeg_roundtrip_max_dp || {}; const truthG = data.specialist_grade || {};
   const tRef = state.cfg.t_ref;
   let allPass = true; const diffs = []; let n = 0;
   for (const [name, bySeed] of Object.entries(ex)) {
@@ -44,7 +44,7 @@ try {
       const pass = argmax(ref) === argmax(g) && sideRef === sideGot && diff <= Math.max(0.05, nzVal);
       allPass = allPass && pass;
       const nz = noise[name] && noise[name][seed] !== undefined ? noise[name][seed].toFixed(4) : '–';
-      tbody.insertAdjacentHTML('beforeend', `<tr><td>${name}</td><td>${seed}</td><td>${diff.toFixed(4)}</td><td>${argmax(ref)} / ${argmax(g)}</td><td>${sideRef} / ${sideGot}</td><td>${nz}</td><td class="${pass ? 'pass' : 'fail'}">${pass ? 'PASS' : 'FAIL'}</td></tr>`);
+      tbody.insertAdjacentHTML('beforeend', `<tr><td>${name}</td><td>${seed}</td><td>${diff.toFixed(4)}</td><td>${argmax(ref)} / ${argmax(g)}</td><td>${sideRef} / ${sideGot}</td><td>${truthG[name] ?? '–'}</td><td class="${pass ? 'pass' : 'fail'}">${pass ? 'PASS' : 'FAIL'}</td></tr>`);
     }
   }
   diffs.sort((x, y) => x - y);

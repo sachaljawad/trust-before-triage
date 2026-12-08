@@ -63,6 +63,7 @@ label.btn:has(+ #file:focus-visible) { outline: 3px solid var(--focus); outline-
 .samples button { font: 500 var(--step--1)/1 var(--font); padding: .55rem .85rem; border-radius: 999px; border: 1px solid var(--line);
   background: var(--surface); color: var(--ink); cursor: pointer; }
 .samples button:hover { border-color: var(--ink-2); }
+.samples button.more { border-style: dashed; color: var(--ink-2); }
 .status { margin-top: 1rem; font-size: var(--step--1); color: var(--ink-2); min-height: 1.6em; }
 .status.err { color: var(--retina); font-weight: 600; }
 
@@ -104,6 +105,9 @@ label.btn:has(+ #file:focus-visible) { outline: 3px solid var(--focus); outline-
 .decision.refer h2 { color: var(--retina); }
 .decision:not(.refer) h2 { color: var(--clear); }
 .decision p { margin-top: .75rem; color: var(--ink-2); max-width: 46ch; }
+.truth { margin-top: 1rem; padding: .6rem .8rem; border-radius: 8px; font-size: .92rem; color: var(--ink); max-width: 46ch; }
+.truth.agree { background: var(--clear-soft); }
+.truth.disagree { background: var(--disc-soft); }
 .readings { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 1.5rem; display: grid; gap: 1.5rem; }
 .meter-head { display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; font-size: var(--step--1); color: var(--ink-2); }
 .meter-head b { font-size: var(--step-1); color: var(--ink); white-space: nowrap; }

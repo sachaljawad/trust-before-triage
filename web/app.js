@@ -4,6 +4,8 @@ const $ = (id) => document.getElementById(id);
 const pct = (v, d = 0) => `${(100 * v).toFixed(d)} %`;
 let state = null;
 let busy = false;
+let truth = {};          // specialist grades of the sample photos, if known
+let currentSample = null;
 
 // Scale for drawing an uncertainty score as a fraction of a ring / bar.
 const uncMax = (score) => (score === 'entropy' || score === 'mi' ? Math.log(5) : 0.8);
@@ -39,16 +41,21 @@ function setControls(on) {
 async function loadSamples() {
   try {
     const ex = await fetch('samples/expected.json').then((r) => r.json());
-    const names = Object.keys(ex.expected).slice(0, 4);
+    truth = ex.specialist_grade || {};
+    const names = Object.keys(ex.expected);
     $('samples').innerHTML = '<span>or try a sample:</span>' +
-      names.map((n, i) => `<button type="button" data-src="samples/${n}" aria-label="Sample photo ${i + 1} from IDRiD">${i + 1}</button>`).join('');
-    $('samples').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => run(b.dataset.src)));
+      names.map((n, i) => `<button type="button" data-src="samples/${n}" aria-label="Sample photo ${i + 1} from IDRiD"${i >= 4 ? ' hidden' : ''}>${i + 1}</button>`).join('') +
+      (names.length > 4 ? `<button type="button" class="more" id="moreSamples">Show all ${names.length}</button>` : '');
+    const more = $('moreSamples');
+    if (more) more.addEventListener('click', () => { $('samples').querySelectorAll('button[hidden]').forEach((b) => { b.hidden = false; }); more.remove(); });
+    $('samples').querySelectorAll('button[data-src]').forEach((b) => b.addEventListener('click', () => run(b.dataset.src, b.dataset.src.split('/').pop())));
   } catch (e) { /* samples are optional */ }
 }
 
-function run(src) {
+function run(src, sampleName = null) {
   if (!state || busy) return;
   busy = true;
+  currentSample = sampleName;
   const img = $('orig');
   img.onerror = () => { busy = false; $('status').textContent = 'That file could not be opened as an image. Use a JPG or PNG fundus photo.'; };
   img.onload = async () => {
@@ -122,6 +129,18 @@ function render(r) {
     return `<li class="${k >= 2 ? 'ref' : ''}"><span>Grade ${k}: ${label}</span><span class="g-bar"><i style="width:${(100 * r.p[k]).toFixed(1)}%"></i></span><b>${pct(r.p[k])}</b></li>`;
   }).join('');
 
+  // ground truth, shown only for sample photos whose specialist grade is known
+  const g = currentSample != null ? truth[currentSample] : undefined;
+  const tEl = $('truth');
+  if (g === undefined) { tEl.hidden = true; } else {
+    const truthRefer = g >= 2;
+    const agree = truthRefer === r.refer;
+    tEl.hidden = false;
+    tEl.className = 'truth ' + (agree ? 'agree' : 'disagree');
+    tEl.textContent = `Specialist grade for this sample: ${g} (${truthRefer ? 'referable' : 'not referable'}). ` +
+      (agree ? 'The screen\'s decision matches.' : (r.refer ? 'The screen referred a patient who did not need it (a safe error).' : 'The screen missed a referable case.'));
+  }
+
   const res = $('result');
   res.hidden = false;
   if (res.getBoundingClientRect().top > innerHeight * 0.8) {
@@ -131,13 +150,13 @@ function render(r) {
 
 // ---------------------------------------------------------------- inputs
 const fileInput = $('file');
-fileInput.addEventListener('change', () => { if (fileInput.files[0]) run(URL.createObjectURL(fileInput.files[0])); fileInput.value = ''; });
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) run(URL.createObjectURL(fileInput.files[0]), null); fileInput.value = ''; });
 const lensEl = $('lens');
 lensEl.addEventListener('click', () => { if (state && !busy) fileInput.click(); });
 lensEl.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && state && !busy) { e.preventDefault(); fileInput.click(); } });
 ['dragover', 'dragenter'].forEach((ev) => lensEl.addEventListener(ev, (e) => { e.preventDefault(); lensEl.classList.add('over'); }));
 ['dragleave', 'drop'].forEach((ev) => lensEl.addEventListener(ev, () => lensEl.classList.remove('over')));
-lensEl.addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) run(URL.createObjectURL(f)); });
+lensEl.addEventListener('drop', (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) run(URL.createObjectURL(f), null); });
 $('viewToggle').addEventListener('click', () => showView($('prep').hidden ? 'model' : 'orig'));
 
 init();
