@@ -3,51 +3,183 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Trust Before Triage: uncertainty-aware DR referral</title>
-  <link rel="stylesheet" href="style.css">
+  <title>Trust Before Triage: diabetic retinopathy screening that knows when to refer</title>
+  <meta name="description" content="Grades diabetic retinopathy from a fundus photograph in your browser and refers the case to an eye specialist when disease looks referable or the model is unsure.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="site.css">
   <script src="vendor/ort.wasm.min.js"></script>
   <script async src="vendor/opencv.js"></script>
 </head>
 <body>
+<a class="skip" href="#screen">Skip to the screening tool</a>
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="#">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="20" cy="14" r="3.2" fill="currentColor"/></svg>
+      Trust Before Triage
+    </a>
+    <nav aria-label="Sections">
+      <a href="#screen">Screen a photo</a>
+      <a href="#how">How it decides</a>
+      <a href="#findings">Findings</a>
+      <a href="#limits">Limits</a>
+    </nav>
+  </div>
+</header>
+
 <main>
-  <header>
-    <h1>Trust Before Triage</h1>
-    <p class="sub">Diabetic retinopathy grading that says when it isn't sure, and refers.</p>
-  </header>
+  <section id="screen" class="hero wrap" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <h1 id="hero-title">Screens a retinal photo, and says when it isn't sure.</h1>
+      <p class="lede">Trust Before Triage grades diabetic retinopathy from a fundus photograph. It sends the case to an eye specialist whenever the disease looks referable <em>or</em> the model is uncertain, using thresholds that were fixed before it ever saw an outside clinic.</p>
+      <p class="privacy"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 3 5v5c0 4.2 3 7.4 7 8 4-.6 7-3.8 7-8V5l-7-3Z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m7 10 2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>The photo is analysed on your device and never uploaded.</p>
 
-  <section class="notice">
-    <strong>Research prototype. Not a medical device and not for clinical use.</strong>
-    The image is processed entirely in your browser and is never uploaded.
-  </section>
-
-  <section id="status" class="status">Loading model…</section>
-
-  <section class="card">
-    <label class="drop" id="drop">
-      <input type="file" id="file" accept="image/*" hidden>
-      <span>Choose or drop a fundus photograph</span>
-    </label>
-    <div class="samples" id="samples"></div>
-  </section>
-
-  <section class="card hidden" id="result">
-    <div class="images">
-      <figure><img id="orig" alt="Uploaded fundus photograph"><figcaption>Uploaded</figcaption></figure>
-      <figure><canvas id="prep" width="256" height="256"></canvas><figcaption>What the model sees</figcaption></figure>
+      <div class="actions">
+        <label class="btn btn-primary" for="file">Choose a photo</label>
+        <input type="file" id="file" accept="image/*" class="visually-hidden">
+        <div class="samples" id="samples" aria-label="Sample photos"></div>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite">Loading the model…</p>
     </div>
-    <div id="decision" class="decision"></div>
-    <dl class="kv">
-      <dt>Probability of referable DR (grade 2 or above)</dt><dd id="pref"></dd>
-      <dt>Uncertainty</dt><dd id="unc"></dd>
-      <dt>Method</dt><dd id="method"></dd>
-    </dl>
-    <div id="bars" class="bars"></div>
+
+    <div class="instrument">
+      <div class="lens" id="lens" tabindex="0" aria-label="Drop a fundus photo here, or press Enter to choose one">
+        <svg class="ring" viewBox="0 0 400 400" aria-hidden="true">
+          <circle class="ring-track" cx="200" cy="200" r="188"/>
+          <circle class="ring-track thin" cx="200" cy="200" r="174"/>
+          <circle class="ring-ref" id="ringRef" cx="200" cy="200" r="188" pathLength="100" stroke-dasharray="0 100"/>
+          <circle class="ring-unc" id="ringUnc" cx="200" cy="200" r="174" pathLength="100" stroke-dasharray="0 100"/>
+          <line class="tick" id="tickRef" x1="381" y1="200" x2="399" y2="200"/>
+          <line class="tick tick-unc" id="tickUnc" x1="365" y1="200" x2="383" y2="200"/>
+        </svg>
+        <div class="field">
+          <canvas id="prep" width="256" height="256" hidden></canvas>
+          <img id="orig" alt="" hidden>
+          <div class="field-empty" id="fieldEmpty">
+            <span>Drop a fundus photo here</span>
+          </div>
+        </div>
+      </div>
+      <div class="lens-tools">
+        <button type="button" class="link-btn" id="viewToggle" hidden aria-pressed="false">Show the original photo</button>
+        <p class="ring-key" id="ringKey" hidden>
+          <span><i class="key-ref"></i>Outer ring: chance of referable disease</span>
+          <span><i class="key-unc"></i>Inner ring: model uncertainty</span>
+          <span><i class="key-tick"></i>Ticks: locked referral thresholds</span>
+        </p>
+      </div>
+    </div>
   </section>
 
-  <footer>
-    <p>Model trained on APTOS 2019; evaluated on unseen clinics (IDRiD, Messidor-2). Thresholds were locked before external testing. <a href="parity.html">Parity check</a></p>
-  </footer>
+  <section class="result wrap" id="result" hidden aria-live="polite" aria-labelledby="decision-title">
+    <div class="decision" id="decision">
+      <h2 id="decision-title"></h2>
+      <p id="decision-why"></p>
+    </div>
+    <div class="readings">
+      <div class="meter" id="meterRef">
+        <div class="meter-head"><span>Chance of referable retinopathy (grade 2 or above)</span><b id="prefVal"></b></div>
+        <div class="bar"><i id="prefBar"></i><em id="prefTick"></em></div>
+        <p class="meter-note" id="prefNote"></p>
+      </div>
+      <div class="meter" id="meterUnc">
+        <div class="meter-head"><span>Model uncertainty</span><b id="uncVal"></b></div>
+        <div class="bar unc"><i id="uncBar"></i><em id="uncTick"></em></div>
+        <p class="meter-note" id="uncNote"></p>
+      </div>
+      <div class="grades">
+        <h3>Grade probabilities</h3>
+        <ol id="grades" class="grade-list"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" class="band" aria-labelledby="how-title">
+    <div class="wrap">
+      <h2 id="how-title">How a decision is made</h2>
+      <p class="section-lede">Every photo goes through the same four steps, in this order. The two thresholds in the last step were locked on 525 held-back APTOS photos before any outside-clinic photo was scored.</p>
+      <ol class="steps">
+        <li><h3>Clean up the photo</h3><p>Crop away the black border, resize to 256 × 256 pixels and even out the contrast (CLAHE), exactly as during training.</p></li>
+        <li><h3>Grade it</h3><p>A ConvNeXt-Tiny network, trained on 2,448 APTOS 2019 photos, scores the five retinopathy grades from none to proliferative.</p></li>
+        <li><h3>Measure its doubt</h3><p>The final layer runs 30 times with random parts switched off (MC-Dropout). When those runs disagree, the model is unsure.</p></li>
+        <li><h3>Apply the locked rule</h3><p>Refer if the chance of grade 2 or above passes <span data-cfg="t_ref"></span>, or if uncertainty passes <span data-cfg="t_unc"></span>. Otherwise the photo is auto-graded.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="findings" class="wrap findings" aria-labelledby="findings-title">
+    <h2 id="findings-title">What happened at a clinic it had never seen</h2>
+    <p class="section-lede">Preliminary results. The models were trained on APTOS 2019 (India, many clinics) and then scored, unchanged, on the 516 IDRiD photos from a single clinic in Nanded, India. A second outside clinic, Messidor-2 (France), is still to come.</p>
+
+    <div class="finding-grid">
+      <article>
+        <h3>Accuracy dropped sharply</h3>
+        <p>Agreement with the specialists' grades (quadratic kappa) fell from about 0.90 to about 0.70, and confidence stopped matching reality: the average gap between stated confidence and actual accuracy grew from 0.04–0.11 to 0.29–0.41.</p>
+      </article>
+      <article>
+        <h3>The safety net held, at a price</h3>
+        <p>With the locked thresholds, 91–95 % of patients who needed a specialist were still referred. To get there, the screen referred 73–83 % of everyone, against 63 % who truly needed it.</p>
+      </article>
+      <article>
+        <h3>The model mattered more than the uncertainty method</h3>
+        <p>No uncertainty method won consistently. Switching from EfficientNet-B0 to ConvNeXt-Tiny improved error ranking more than any of them did.</p>
+      </article>
+    </div>
+
+    <div class="table-wrap">
+      <table class="numbers">
+        <caption>Range across the four uncertainty methods (softmax, temperature scaling, MC-Dropout, deep ensemble)</caption>
+        <thead>
+          <tr><th scope="col" rowspan="2">Measure</th><th scope="colgroup" colspan="2">EfficientNet-B0</th><th scope="colgroup" colspan="2">ConvNeXt-Tiny</th></tr>
+          <tr><th scope="col">APTOS test</th><th scope="col">IDRiD</th><th scope="col">APTOS test</th><th scope="col">IDRiD</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Grading agreement (kappa, higher is better)</th><td>0.90</td><td>0.68–0.70</td><td>0.92</td><td>0.72</td></tr>
+          <tr><th scope="row">Calibration error (lower is better)</th><td>0.04–0.11</td><td>0.29–0.41</td><td>0.05–0.10</td><td>0.29–0.39</td></tr>
+          <tr><th scope="row">Referable cases caught</th><td>96–99 %</td><td>92–95 %</td><td>98–99 %</td><td>91–93 %</td></tr>
+          <tr><th scope="row">Share of photos referred</th><td>48–50 %</td><td>76–83 %</td><td>48 %</td><td>73–76 %</td></tr>
+          <tr><th scope="row">Truly referable share</th><td>39 %</td><td>63 %</td><td>39 %</td><td>63 %</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <figure class="chart-block" aria-labelledby="recal-title">
+      <figcaption>
+        <h3 id="recal-title">Re-tuning the thresholds with local photos</h3>
+        <p>Thresholds re-set on a few labelled IDRiD photos, then tested on the rest (50 random draws per size). With only 25 photos, re-tuning usually did worse than keeping the locked thresholds; with 100–200, every method came back near the 95 % target. The four methods stayed within 0.02 of each other throughout, so they are drawn as one line with a band showing their spread.</p>
+      </figcaption>
+      <div class="charts" id="recalCharts"></div>
+      <details class="chart-table">
+        <summary>Show the numbers</summary>
+        <div id="recalTable"></div>
+      </details>
+    </figure>
+  </section>
+
+  <section id="limits" class="band band-quiet" aria-labelledby="limits-title">
+    <div class="wrap limits">
+      <h2 id="limits-title">Limits</h2>
+      <ul>
+        <li><strong>Not a medical device.</strong> This is a research prototype and must not be used to make clinical decisions.</li>
+        <li>It was trained on one public dataset and, so far, tested on one outside clinic. Results at other clinics, cameras or populations may differ.</li>
+        <li>It does not check image quality and does not assess diabetic macular oedema or other eye disease.</li>
+        <li>The specialists' grades it learned from contain disagreement, which limits how accurate any model can be.</li>
+        <li>Some photos are fragile: re-saving the same image as a JPEG can move a probability by up to 0.33. That instability is one reason uncertain cases are referred.</li>
+      </ul>
+    </div>
+  </section>
 </main>
+
+<footer class="foot">
+  <div class="wrap foot-inner">
+    <p>Built by M Sachal Jawad. Training data: <a href="https://www.kaggle.com/competitions/aptos2019-blindness-detection">APTOS 2019</a>. External test data: <a href="https://ieee-dataport.org/open-access/indian-diabetic-retinopathy-image-dataset-idrid">IDRiD</a> (Porwal et al., 2018, CC BY 4.0); the sample photos are from IDRiD.</p>
+    <p><a href="https://github.com/sachaljawad/trust-before-triage">Source code</a> <a href="parity.html">Browser–Python parity check</a> <span id="modelInfo"></span></p>
+  </div>
+</footer>
+
 <script type="module" src="app.js"></script>
+<script type="module" src="findings.js"></script>
 </body>
 </html>
