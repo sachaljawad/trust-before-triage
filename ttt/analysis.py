@@ -101,7 +101,14 @@ def recalibration(bundle, site, locked, n_local=C.N_LOCAL, reps=C.RECAL_REPS, se
         Sens_frozen=("Sens_frozen", "mean"), Sens_recal=("Sens_recal", "mean"),
         P_meets_floor=("Sens_recal", lambda s: (s >= C.SENS_FLOOR).mean()),
         RefRate_recal=("RefRate_recal", "mean"), MissedPer100=("MissedPer100_recal", "mean"),
+        # reporting additions (not part of the pre-registered rule): the frozen baseline on the same draws
+        P_frozen_meets_floor=("Sens_frozen", lambda s: (s >= C.SENS_FLOOR).mean()),
+        P_recal_meets_target=("Sens_recal", lambda s: (s >= C.TARGET_SENS).mean()),
+        P_frozen_meets_target=("Sens_frozen", lambda s: (s >= C.TARGET_SENS).mean()),
+        RefRate_frozen=("RefRate_frozen", "mean"),
     ).reset_index()
+    summary["Recal_helps"] = (summary["Sens_recal"] > summary["Sens_frozen"]) & \
+                             (summary["P_meets_floor"] >= summary["P_frozen_meets_floor"])
     return raw, summary
 
 
@@ -205,6 +212,12 @@ def run_all(bundles, out_dir=None, B=C.BOOT, reps=C.RECAL_REPS):
                                                           "ReferralRate", "RefSensitivity", "MissedReferable"]]),
                        "\n**vs Softmax (paired bootstrap, pre-registered margins):**\n",
                        _md(cmp[["Method", "Metric", "Verdict", "Diff", "Diff_lo", "Diff_hi"]], 4)]
+            if (bb, split) in R["recal"]:
+                s = R["recal"][(bb, split)]
+                report += ["\n**Local recalibration vs frozen thresholds (mean over repeats):**\n",
+                           _md(s[["Method", "n_local", "Sens_frozen", "Sens_recal", "P_frozen_meets_floor", "P_meets_floor",
+                                  "P_frozen_meets_target", "P_recal_meets_target", "RefRate_frozen", "RefRate_recal",
+                                  "Recal_helps"]])]
             if (bb, split) in R["labels"]:
                 need, tie = R["labels"][(bb, split)]
                 report.append("\n**Local labels needed to reach the sensitivity floor:** " +
